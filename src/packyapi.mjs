@@ -2,36 +2,48 @@
 // and the numeric user id in New-Api-User) and the relay under /v1 (needs an
 // API key, which is a token bound to one or more groups).
 //
-// The two faces sit on different hosts since the console moved (Nov 2026):
-// slb-v1.api.fan and cf.api.fan still answer /v1, but their /api paths now
-// return empty bodies; www.packyapi.com answers /api and /v1 alike. www is
-// reachable through the proxy the plugin host runs with.
+// Relay and console hosts are chosen independently: a working /v1 does not
+// mean that /api works on the same host. Since the console moved (Nov
+// 2026), sign-ins with no explicit console choice use www.packyapi.com,
+// independently of their relay. An explicit console selection is honored.
 
 import { json } from "./http.mjs"
 
 const HOSTS = {
   slb: "https://slb-v1.api.fan",
   cf: "https://cf.api.fan",
+  ai: "https://www.packyapi.ai",
   www: "https://www.packyapi.com",
 }
 
-// which host answers each endpoint's console and relay calls
-const CONSOLE = { slb: "www", cf: "www", www: "www" }
-const RELAY = { slb: "slb", cf: "cf", www: "www" }
-
 export const ENDPOINTS = [
-  { value: "slb", label: "推荐：控制台 www + 推理 slb-v1.api.fan" },
-  { value: "cf", label: "控制台 www + 推理 cf.api.fan" },
-  { value: "www", label: "全部走 www.packyapi.com（需要代理）" },
+  { value: "slb", label: "优化线路 slb-v1.api.fan" },
+  { value: "cf", label: "全球 cf.api.fan" },
+  { value: "ai", label: "主站 www.packyapi.ai" },
+  { value: "www", label: "主站 www.packyapi.com" },
 ]
 
-export function inferBase(endpoint) {
-  return HOSTS[RELAY[endpoint]] ?? HOSTS.slb
+export const CONSOLE_ENDPOINTS = [
+  { value: "ai", label: "主站 www.packyapi.ai" },
+  { value: "slb", label: "优化线路 slb-v1.api.fan" },
+  { value: "cf", label: "全球 cf.api.fan（不建议选择）", hint: "配置接口目前返回 404，建议使用 .ai 或 .com" },
+  { value: "www", label: "主站 www.packyapi.com" },
+]
+
+function selectedBase(endpoint) {
+  if (Object.hasOwn(HOSTS, endpoint)) return HOSTS[endpoint]
+  // The plugin's options accept complete URLs; sign-in prompts use
+  // short ids. Only these exact HTTPS origins (and a trailing /) are valid.
+  return Object.values(HOSTS).find((host) => endpoint === host || endpoint === host + "/")
 }
 
-/** where the console API is: www, whichever relay the endpoint chooses. */
-export function consoleBase(endpoint) {
-  return HOSTS[CONSOLE[endpoint]] ?? HOSTS.www
+export function inferBase(endpoint) {
+  return selectedBase(endpoint) ?? HOSTS.slb
+}
+
+/** Explicit console choices win; older sign-ins use the migrated console. */
+export function consoleBase(consoleEndpoint) {
+  return selectedBase(consoleEndpoint) ?? HOSTS.www
 }
 
 const ua = "magpie-packycode/0.1 (+magpie plugin)"
@@ -46,8 +58,9 @@ function consoleHeaders(accessToken, userID) {
 }
 
 export class PackyAPI {
-  constructor({ endpoint = "slb", accessToken = "", userID = "", fetchImpl } = {}) {
+  constructor({ endpoint = "slb", consoleEndpoint, accessToken = "", userID = "", fetchImpl } = {}) {
     this.endpoint = endpoint
+    this.consoleEndpoint = consoleEndpoint
     this.accessToken = accessToken
     this.userID = userID
     this.fetch = fetchImpl
@@ -59,7 +72,7 @@ export class PackyAPI {
   }
 
   get console() {
-    return consoleBase(this.endpoint)
+    return consoleBase(this.consoleEndpoint)
   }
 
   get signedIn() {
@@ -68,27 +81,34 @@ export class PackyAPI {
 
   #api(path, opts = {}) {
     if (!this.signedIn) throw new Error("PackyAPI: no system access token")
-    return json(this.console + path, {
+    return this.#consoleJSON(path, {
       ...opts,
       headers: consoleHeaders(this.accessToken, this.userID),
-      fetchImpl: this.fetch,
     })
+  }
+
+  async #consoleJSON(path, opts = {}) {
+    try {
+      return await json(this.console + path, { ...opts, fetchImpl: this.fetch })
+    } catch (e) {
+      throw new Error(`${e?.message ?? e} (control API ${path.split("?")[0]}; change 「配置调用接口」 in the plugin settings)`, { cause: e })
+    }
   }
 
   // ── public: no sign-in ────────────────────────────────────────────────
 
   status() {
-    return json(`${this.console}/api/status`, { fetchImpl: this.fetch, timeout: 15000 })
+    return this.#consoleJSON("/api/status", { timeout: 15000 })
   }
 
   pricing() {
-    return json(`${this.console}/api/pricing`, { fetchImpl: this.fetch, timeout: 20000 })
+    return this.#consoleJSON("/api/pricing", { timeout: 20000 })
   }
 
   /** one model's live numbers per group: success rate, TTFT, latency, TPS. */
   perf(model, hours = 24) {
     const q = new URLSearchParams({ model: String(model), hours: String(hours) })
-    return json(`${this.console}/api/perf-metrics?${q}`, { fetchImpl: this.fetch, timeout: 15000 })
+    return this.#consoleJSON(`/api/perf-metrics?${q}`, { timeout: 15000 })
   }
 
   // ── the account ───────────────────────────────────────────────────────

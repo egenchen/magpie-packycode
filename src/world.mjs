@@ -12,6 +12,7 @@ import { parsePricing, multiplierOf, groupsByPrice } from "./pricing.mjs"
 import { allowedGroup, NON_CHAT } from "./groups.mjs"
 import { loadMade, saveMade } from "./keys.mjs"
 import { loadSnapshot, saveSnapshot } from "./snapshot.mjs"
+import { signInError } from "./request.mjs"
 import { applyKnown, learnFromLogs, loadKnown, rememberPricing, saveKnown } from "./known.mjs"
 
 const PREFIX = "magpie-"
@@ -25,6 +26,7 @@ export class World {
     const md = this.auth.metadata ?? {}
     this.mode = md.mode || (md.accessToken ? "token" : "keys")
     this.endpoint = md.endpoint || "slb"
+    this.consoleEndpoint = md.consoleEndpoint
     // the sign-in's key is what magpie asked for: the system access token
     // in token mode, one or more API keys in keys mode
     // the sign-in's key is the system access token in token mode; metadata
@@ -40,7 +42,7 @@ export class World {
     this.known = loadKnown(this.dir)
     this.knownAt = 0
     this.learnedAt = 0
-    this.api = new PackyAPI({ endpoint: this.endpoint, accessToken: this.accessToken, userID: this.userID, fetchImpl })
+    this.api = new PackyAPI({ endpoint: this.endpoint, consoleEndpoint: this.consoleEndpoint, accessToken: this.accessToken, userID: this.userID, fetchImpl })
 
     this.pricingCache = new Cache(30 * 60_000, () => this.loadPricing())
     this.statusCache = new Cache(60 * 60_000, () => this.api.status())
@@ -93,7 +95,7 @@ export class World {
       // slb's /api answers 200 with an empty body since the console moved;
       // say so rather than let the picker end up with no models
       throw new Error(
-        "the console answered an empty price list — the console now lives on www.packyapi.com (through a proxy); pick \"全部走 www.packyapi.com\" as the endpoint if that host answers nothing either",
+        `the console ${this.api.console} answered an empty price list — change 「配置调用接口」 in the plugin settings`,
       )
     }
     if (live) saveSnapshot(this.dir, raw, status)
@@ -169,7 +171,9 @@ export class World {
     let tokens = null
     try {
       tokens = await this.tokensCache.get()
-    } catch {
+    } catch (e) {
+      const refused = signInError(e)
+      if (refused.signIn === "expired") throw e
       // the console is rate limited: the keys already made still work on the
       // relay, so use them without asking whether their tokens are listed
       return Object.entries(this.made).map(([group, rec]) => ({
