@@ -93,7 +93,7 @@ export class World {
       // slb's /api answers 200 with an empty body since the console moved;
       // say so rather than let the picker end up with no models
       throw new Error(
-        "the console answered an empty price list — the console now lives on www.packyapi.com (through a proxy); pick \"全部走 www.packyapi.com\" as the endpoint if that host answers nothing either",
+        "the console answered an empty price list — the console now lives on www.packyapi.ai (through a proxy); pick \"全部走 www.packyapi.com\" as the endpoint if that host answers nothing either",
       )
     }
     if (live) saveSnapshot(this.dir, raw, status)

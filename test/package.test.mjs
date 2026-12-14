@@ -55,7 +55,7 @@ test("the loader hands out no credential", async () => {
 })
 
 test("only PackyAPI's hosts are ever contacted", () => {
-  const allowed = new Set(["slb-v1.api.fan", "cf.api.fan", "www.packyapi.com"])
+  const allowed = new Set(["slb-v1.api.fan", "cf.api.fan", "www.packyapi.ai", "www.packyapi.com"])
   const files = ["index.mjs", ...fs.readdirSync(path.join(root, "src")).filter((f) => f.endsWith(".mjs")).map((f) => path.join("src", f))]
   for (const f of files) {
     const text = fs.readFileSync(path.join(root, f), "utf8")
@@ -67,10 +67,10 @@ test("only PackyAPI's hosts are ever contacted", () => {
   // the console and the relay are separate hosts since Nov 2026; an unknown
   // endpoint falls back to the default pair rather than being fetched
   assert.equal(inferBase("elsewhere.example"), "https://slb-v1.api.fan")
-  assert.equal(consoleBase("cf"), "https://www.packyapi.com")
-  assert.equal(consoleBase("nonsense"), "https://www.packyapi.com")
-  assert.equal(consoleBase("slb"), "https://www.packyapi.com")
-  assert.equal(inferBase("www"), "https://www.packyapi.com")
+  assert.equal(consoleBase("cf"), "https://www.packyapi.ai")
+  assert.equal(consoleBase("nonsense"), "https://www.packyapi.ai")
+  assert.equal(consoleBase("slb"), "https://www.packyapi.ai")
+  assert.equal(inferBase("ai"), "https://www.packyapi.ai")
 })
 
 test("nothing in the package looks like a real credential or a personal path", () => {

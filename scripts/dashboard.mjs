@@ -19,7 +19,7 @@ import tls from "node:tls"
 import { parsePricing, multiplierOf, priceOf } from "../src/pricing.mjs"
 import { allowedGroup, RESTRICTED } from "../src/groups.mjs"
 
-const CONSOLE = process.env.PACKY_CONSOLE || "https://www.packyapi.com"
+const CONSOLE = process.env.PACKY_CONSOLE || "https://www.packyapi.ai"
 const INFER = process.env.PACKY_INFER || "https://slb-v1.api.fan"
 const PORT = Number(process.env.PORT) || 3917
 const DIR = process.env.MAGPIE_DIR || path.join(os.homedir(), ".config", "magpie")

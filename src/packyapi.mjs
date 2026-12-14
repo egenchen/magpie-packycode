@@ -2,36 +2,36 @@
 // and the numeric user id in New-Api-User) and the relay under /v1 (needs an
 // API key, which is a token bound to one or more groups).
 //
-// The two faces sit on different hosts since the console moved (Nov 2026):
-// slb-v1.api.fan and cf.api.fan still answer /v1, but their /api paths now
-// return empty bodies; www.packyapi.com answers /api and /v1 alike. www is
-// reachable through the proxy the plugin host runs with.
+// Since December 2026 the console lives on www.packyapi.ai (the old
+// www.packyapi.com no longer answers); slb-v1.api.fan and cf.api.fan still
+// serve /v1. www.packyapi.ai is reachable through the proxy the plugin host
+// runs with.
 
 import { json } from "./http.mjs"
 
 const HOSTS = {
   slb: "https://slb-v1.api.fan",
   cf: "https://cf.api.fan",
-  www: "https://www.packyapi.com",
+  ai: "https://www.packyapi.ai",
 }
 
 // which host answers each endpoint's console and relay calls
-const CONSOLE = { slb: "www", cf: "www", www: "www" }
-const RELAY = { slb: "slb", cf: "cf", www: "www" }
+const CONSOLE = { slb: "ai", cf: "ai", ai: "ai", www: "ai" }
+const RELAY = { slb: "slb", cf: "cf", ai: "ai", www: "ai" }
 
 export const ENDPOINTS = [
-  { value: "slb", label: "推荐：控制台 www + 推理 slb-v1.api.fan" },
-  { value: "cf", label: "控制台 www + 推理 cf.api.fan" },
-  { value: "www", label: "全部走 www.packyapi.com（需要代理）" },
+  { value: "slb", label: "推荐：控制台 www.packyapi.ai + 推理 slb-v1.api.fan" },
+  { value: "cf", label: "控制台 www.packyapi.ai + 推理 cf.api.fan" },
+  { value: "ai", label: "全部走 www.packyapi.ai（需要代理）" },
 ]
 
 export function inferBase(endpoint) {
   return HOSTS[RELAY[endpoint]] ?? HOSTS.slb
 }
 
-/** where the console API is: www, whichever relay the endpoint chooses. */
+/** where the console API is: www.packyapi.ai, whichever relay the endpoint chooses. */
 export function consoleBase(endpoint) {
-  return HOSTS[CONSOLE[endpoint]] ?? HOSTS.www
+  return HOSTS[CONSOLE[endpoint]] ?? HOSTS.ai
 }
 
 const ua = "magpie-packycode/0.1 (+magpie plugin)"

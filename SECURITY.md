@@ -32,7 +32,7 @@
 
 - `https://slb-v1.api.fan`（默认：推理 + 控制台）
 - `https://cf.api.fan`（推理，控制台接口不存在）
-- `https://www.packyapi.com`（推理 + 控制台）
+- `https://www.packyapi.ai`（推理 + 控制台）
 
 登录方式里的“接口线路”是固定的三个选项；手工改配置文件填入未知主机时，代码会回落到默认主机，
 不会拿任意 URL 去发请求。
