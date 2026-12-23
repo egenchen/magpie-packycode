@@ -67,9 +67,11 @@ test("only PackyAPI's hosts are ever contacted", () => {
   // the console and the relay are separate hosts since Nov 2026; an unknown
   // endpoint falls back to the default pair rather than being fetched
   assert.equal(inferBase("elsewhere.example"), "https://slb-v1.api.fan")
-  assert.equal(consoleBase("cf"), "https://www.packyapi.ai")
+  assert.equal(consoleBase("cf"), "https://cf.api.fan")
+  assert.equal(consoleBase(), "https://www.packyapi.ai")
   assert.equal(consoleBase("nonsense"), "https://www.packyapi.ai")
-  assert.equal(consoleBase("slb"), "https://www.packyapi.ai")
+  assert.equal(consoleBase("slb"), "https://slb-v1.api.fan")
+  assert.equal(inferBase("www"), "https://www.packyapi.com")
   assert.equal(inferBase("ai"), "https://www.packyapi.ai")
 })
 
